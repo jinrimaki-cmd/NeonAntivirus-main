@@ -1,0 +1,6 @@
+{
+  "type": "PRO",
+  "realtime": true,
+  "vpn_limit_mb": 999999,
+  "ads_enabled": false
+}

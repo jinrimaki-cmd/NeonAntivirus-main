@@ -1,0 +1,6 @@
+{
+  "type": "FREE",
+  "realtime": false,
+  "vpn_limit_mb": 1024,
+  "ads_enabled": true
+}

@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Security Suite v3.0</title>
+  <script type="text/javascript" src="/eel.js"></script>
+  <style>
+    :root {
+      --bg: #0c0916;
+      --sidebar: #130e24;
+      --card: #1a1330;
+      --card-2: #221840;
+      --border: rgba(168, 85, 247, 0.24);
+      --text: #f5f3ff;
+      --muted: #b7aed6;
+      --accent: #9333ea;
+      --accent-2: #c084fc;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --radius: 14px;
+    }
+
+    body[data-theme="light"] {
+      --bg: #f5f3ff;
+      --sidebar: #ebe4ff;
+      --card: #ffffff;
+      --card-2: #f3ecff;
+      --border: rgba(126, 34, 206, 0.22);
+      --text: #1b1130;
+      --muted: #5b4d7a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 245px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 0.92rem;
+      color: var(--accent-2);
+      padding: 6px 12px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .nav-btn:hover { background: var(--card); color: var(--text); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(147,51,234,0.28), rgba(192,132,252,0.12));
+      color: var(--text);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    .main {
+      flex: 1;
+      padding: 28px 32px;
+      max-width: 1080px;
+    }
+
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    h1 { margin: 0 0 6px; font-size: 1.55rem; }
+    .subtitle { margin: 0 0 22px; color: var(--muted); font-size: 0.95rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger { background: var(--danger); }
+    button.warn { background: #b45309; }
+
+    input, select {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .metric {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .metric .label { font-size: 0.8rem; color: var(--muted); }
+    .metric .value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+
+    .threat-list, .detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .threat-item {
+      background: var(--card-2);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .threat-meta p { margin: 4px 0; font-size: 0.92rem; }
+    .path-text { color: var(--accent-2); word-break: break-all; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+    .badge.danger { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .badge.ok { background: rgba(34,197,94,0.2); color: #86efac; }
+    .badge.warn { background: rgba(245,158,11,0.2); color: #fcd34d; }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <aside class="sidebar">
+    <div class="brand">NEON SECURITY</div>
+    <button class="nav-btn active" data-tab="antivirus">Antivírus</button>
+    <button class="nav-btn" data-tab="limpeza">Limpeza</button>
+    <button class="nav-btn" data-tab="vpn">VPN Protegida</button>
+    <button class="nav-btn" data-tab="email">Guardião de Email</button>
+    <button class="nav-btn" data-tab="passwords">Gestor de Passwords</button>
+    <button class="nav-btn" data-tab="firewall">Firewall</button>
+    <button class="nav-btn" data-tab="ransomware">Escudo Anti-Ransomware</button>
+    <button class="nav-btn" data-tab="banca">Navegação Bancária</button>
+    <button class="nav-btn" data-tab="definicoes">Definições &amp; Conta</button>
+  </aside>
+
+  <main class="main">
+    <!-- ANTIVÍRUS -->
+    <section id="tab-antivirus" class="tab active">
+      <h1>Análise do Sistema</h1>
+      <p class="subtitle">Executa verificações rápidas, completas ou em unidades externas.</p>
+
+      <div class="card">
+        <div class="row">
+          <button onclick="runScan('quick')">Análise Rápida</button>
+          <button class="secondary" onclick="runScan('full')">Análise Completa</button>
+          <button class="secondary" onclick="runScan('external')">Dispositivos Externos</button>
+        </div>
+
+        <div style="margin-top: 18px;">
+          <div class="row">
+            <input id="custom-path" type="text" placeholder="Selecione uma pasta ou ficheiro para analisar..." />
+            <button class="secondary" onclick="pickTarget('folder')">Pasta</button>
+            <button class="secondary" onclick="pickTarget('file')">Ficheiro</button>
+            <button onclick="runScan('custom')">Iniciar Análise</button>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="metric">
+            <div class="label">Estado</div>
+            <div id="scan-status" class="value">Pronto</div>
+          </div>
+          <div class="metric">
+            <div class="label">Ficheiros analisados</div>
+            <div id="scan-count" class="value">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Ameaças detetadas</div>
+            <div id="scan-threats-count" class="value">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Resumo</div>
+            <div id="scan-summary" class="value" style="font-size:0.95rem;font-weight:600;">Sem alertas</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 6px;font-size:1.15rem;">Ameaças e Ações</h2>
+        <p class="subtitle" style="margin:0 0 10px;">Escolha mover para a quarentena ou apagar definitivamente cada ameaça detetada.</p>
+        <div id="threat-list" class="threat-list">
+          <div class="detail-row">
+            <span>Nenhuma ameaça detetada até ao momento.</span>
+            <span class="badge ok">Protegido</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIMPEZA -->
+    <section id="tab-limpeza" class="tab">
+      <h1>Limpeza do Sistema</h1>
+      <p class="subtitle">Remove ficheiros temporários, caches e resíduos com detalhe do que foi limpo.</p>
+
+      <div class="card">
+        <div class="row">
+          <button onclick="runClean(false)">Limpeza Padrão</button>
+          <button class="secondary" onclick="runClean(true)">Limpeza Profunda</button>
+        </div>
+
+        <div class="summary-grid">
+          <div class="metric">
+            <div class="label">Espaço libertado</div>
+            <div id="clean-freed" class="value">0 MB</div>
+          </div>
+          <div class="metric">
+            <div class="label">Itens removidos</div>
+            <div id="clean-items" class="value">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Última operação</div>
+            <div id="clean-last" class="value" style="font-size:0.95rem;font-weight:600;">Ainda não executada</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px;font-size:1.15rem;">Detalhes do que foi limpo</h2>
+        <div id="clean-details" class="detail-list">
+          <div class="detail-row"><span>Ficheiros temporários do Windows</span><span>0 MB · 0 ficheiros</span></div>
+          <div class="detail-row"><span>Cache dos navegadores</span><span>0 MB · 0 ficheiros</span></div>
+          <div class="detail-row"><span>Miniaturas e registos antigos</span><span>0 MB · 0 ficheiros</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VPN -->
+    <section id="tab-vpn" class="tab">
+      <h1>VPN Protegida</h1>
+      <p class="subtitle">Protege a ligação em redes públicas e limita a exposição do IP.</p>
+      <div class="card">
+        <div class="row">
+          <button id="vpn-toggle" onclick="toggleVpn()">Ligar VPN</button>
+          <select id="vpn-region">
+            <option value="Portugal - Lisboa">Portugal - Lisboa</option>
+            <option value="Espanha - Madrid">Espanha - Madrid</option>
+            <option value="Alemanha - Frankfurt">Alemanha - Frankfurt</option>
+            <option value="Japão - Tóquio">Japão - Tóquio</option>
+            <option value="EUA - Nova Iorque">EUA - Nova Iorque</option>
+          </select>
+        </div>
+        <div class="summary-grid">
+          <div class="metric"><div class="label">Estado</div><div id="vpn-status" class="value">Desligada</div></div>
+          <div class="metric"><div class="label">IP Virtual</div><div id="vpn-ip" class="value" style="font-size:1rem;">127.0.0.1</div></div>
+          <div class="metric"><div class="label">Localização</div><div id="vpn-region-label" class="value" style="font-size:1rem;">Normal</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMAIL -->
+    <section id="tab-email" class="tab">
+      <h1>Guardião de Email</h1>
+      <p class="subtitle">Verifica endereços expostos e ligações suspeitas.</p>
+      <div class="card">
+        <div class="row">
+          <input id="email-check-input" type="email" placeholder="Introduza um email para verificar..." />
+          <button onclick="checkEmail()">Verificar</button>
+        </div>
+        <div id="email-result" class="detail-list" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <!-- PASSWORDS -->
+    <section id="tab-passwords" class="tab">
+      <h1>Gestor de Passwords</h1>
+      <p class="subtitle">Guarde e consulte credenciais com proteção visual.</p>
+      <div class="card">
+        <div class="row">
+          <input id="vault-service" type="text" placeholder="Serviço (ex.: Email, Banco)" />
+          <input id="vault-user" type="text" placeholder="Utilizador" />
+          <input id="vault-pass" type="password" placeholder="Password" />
+          <button onclick="addVaultItem()">Guardar</button>
+        </div>
+        <div id="vault-list" class="detail-list" style="margin-top:16px;"></div>
+      </div>
+    </section>
+
+    <!-- FIREWALL -->
+    <section id="tab-firewall" class="tab">
+      <h1>Firewall</h1>
+      <p class="subtitle">Filtra ligações de entrada e saída no dispositivo.</p>
+      <div class="card">
+        <div class="row">
+          <button id="fw-toggle" onclick="toggleFirewall()">Alternar Firewall</button>
+          <span id="fw-status" class="badge ok">Ativa</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANTI-RANSOMWARE -->
+    <section id="tab-ransomware" class="tab">
+      <h1>Escudo Anti-Ransomware</h1>
+      <p class="subtitle">Monitoriza alterações suspeitas em pastas críticas.</p>
+      <div class="card">
+        <div class="row">
+          <button id="rw-toggle" onclick="toggleRansomware()">Alternar Escudo</button>
+          <span id="rw-status" class="badge ok">Ativo</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- BANCA -->
+    <section id="tab-banca" class="tab">
+      <h1>Navegação Bancária</h1>
+      <p class="subtitle">Sessão protegida para operações financeiras.</p>
+      <div class="card">
+        <div class="row">
+          <input id="bank-url" type="text" placeholder="https://..." />
+          <button onclick="openBank()">Abrir em Modo Seguro</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEFINIÇÕES & CONTA -->
+    <section id="tab-definicoes" class="tab">
+      <h1>Definições &amp; Conta</h1>
+      <p class="subtitle">Gerir subscrição, aparência e preferências do utilizador.</p>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px;font-size:1.15rem;">Aparência</h2>
+        <div class="row">
+          <select id="theme-select" onchange="applyTheme(this.value)">
+            <option value="dark">Modo Escuro (Padrão)</option>
+            <option value="light">Modo Claro</option>
+          </select>
+          <button class="secondary" onclick="resetTheme()">Repor Predefinições</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px;font-size:1.15rem;">Conta e Licença</h2>
+        <div class="summary-grid">
+          <div class="metric"><div class="label">Utilizador</div><div id="user-email" class="value" style="font-size:0.95rem;">A carregar...</div></div>
+          <div class="metric"><div class="label">Plano atual</div><div id="plan-label" class="value" style="font-size:0.95rem;">A carregar...</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentThreats = [];
+    let vaultItems = [];
+    let vpnConnected = false;
+    let firewallEnabled = true;
+    let ransomwareEnabled = true;
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function callPy(fnName, ...args) {
+      if (typeof eel === "undefined" || !eel[fnName]) return null;
+      return await eel[fnName](...args)();
+    }
+
+    async function pickTarget(kind) {
+      const res = await callPy(kind === "folder" ? "select_folder" : "select_file");
+      if (res) document.getElementById("custom-path").value = res;
+    }
+
+    async function runScan(type) {
+      const target = document.getElementById("custom-path").value.trim();
+      document.getElementById("scan-status").textContent = "A analisar...";
+      document.getElementById("scan-summary").textContent = "Em curso";
+
+      let data = null;
+      if (type === "quick") data = await callPy("run_quick_scan");
+      else if (type === "full") data = await callPy("run_full_scan");
+      else if (type === "external") data = await callPy("scan_external_devices");
+      else data = await callPy("run_custom_scan", target);
+
+      if (!data) {
+        document.getElementById("scan-status").textContent = "Erro";
+        document.getElementById("scan-summary").textContent = "Backend indisponível";
+        return;
+      }
+
+      if (data.status === "error") {
+        document.getElementById("scan-status").textContent = "Aviso";
+        document.getElementById("scan-summary").textContent = data.message || "Falha na análise";
+        return;
+      }
+
+      renderScanResult(data);
+    }
+
+    function renderScanResult(data) {
+      const threats = Array.isArray(data.threats) ? data.threats : [];
+      currentThreats = threats.map((t, i) => ({
+        id: t.id || `threat-${i}`,
+        name: t.threat_name || t.name || "Ameaça detetada",
+        path: t.path || "Caminho não especificado",
+        engine: t.engine || "Neon-Signature",
+        resolved: false
+      }));
+
+      document.getElementById("scan-status").textContent = "Concluído";
+      document.getElementById("scan-count").textContent = data.scanned_files ?? 0;
+      renderThreats();
+    }
+
+    function renderThreats() {
+      const active = currentThreats.filter((t) => !t.resolved);
+      document.getElementById("scan-threats-count").textContent = active.length;
+      document.getElementById("scan-summary").textContent =
+        active.length > 0 ? `${active.length} ameaça(s) encontrada(s)` : "Sem ameaças ativas";
+
+      const container = document.getElementById("threat-list");
+      if (currentThreats.length === 0) {
+        container.innerHTML = `<div class="detail-row"><span>Nenhuma ameaça detetada até ao momento.</span><span class="badge ok">Protegido</span></div>`;
+        return;
+      }
+
+      container.innerHTML = currentThreats.map((t, idx) => {
+        if (t.resolved) {
+          return `
+            <div class="detail-row">
+              <span><strong>${escapeHtml(t.name)}</strong> — <span class="path-text">${escapeHtml(t.path)}</span></span>
+              <span class="badge ok">${escapeHtml(t.actionLabel || "Resolvida")}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="threat-item">
+            <div class="threat-meta">
+              <p><strong>Ameaça:</strong> ${escapeHtml(t.name)} <span class="badge danger">Detetada</span></p>
+              <p><strong>Localização:</strong> <span class="path-text">${escapeHtml(t.path)}</span></p>
+              <p style="color:var(--muted);font-size:0.84rem;">Motor: ${escapeHtml(t.engine)}</p>
+            </div>
+            <div class="row">
+              <button class="warn" onclick="handleThreat(${idx}, 'quarantine')">Mover para Quarentena</button>
+              <button class="danger" onclick="handleThreat(${idx}, 'delete')">Apagar Ameaça</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function handleThreat(idx, action) {
+      const item = currentThreats[idx];
+      if (!item) return;
+
+      const fn = action === "quarantine" ? "quarantine_threat" : "delete_threat";
+      const res = await callPy(fn, item.path);
+
+      if (res && res.status === "success") {
+        item.resolved = true;
+        item.actionLabel = action === "quarantine" ? "Em Quarentena" : "Apagada";
+        renderThreats();
+      } else {
+        alert((res && res.message) || "Não foi possível concluir a ação.");
+      }
+    }
+
+    async function runClean(deepClean) {
+      const res = await callPy("run_system_cleaner", deepClean);
+      if (!res) return;
+
+      const details = Array.isArray(res.details) ? res.details : [];
+      document.getElementById("clean-freed").textContent = `${res.freed_mb ?? 0} MB`;
+      document.getElementById("clean-items").textContent = `${res.cleaned_files ?? 0}`;
+      document.getElementById("clean-last").textContent = res.mode || (deepClean ? "Limpeza Profunda" : "Limpeza Padrão");
+
+      if (details.length > 0) {
+        document.getElementById("clean-details").innerHTML = details.map((d) => `
+          <div class="detail-row">
+            <span><strong>${escapeHtml(d.category)}</strong></span>
+            <span>${escapeHtml(d.size_mb)} MB · ${escapeHtml(d.files)} ficheiros</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    async function toggleVpn() {
+      const server = document.getElementById("vpn-region").value;
+      const nextState = !vpnConnected;
+      const res = await callPy("toggle_vpn", nextState, server);
+      if (!res || res.status === "error") {
+        alert((res && res.message) || "Erro na VPN.");
+        return;
+      }
+      vpnConnected = !!res.connected;
+      document.getElementById("vpn-status").textContent = vpnConnected ? "Ligada" : "Desligada";
+      document.getElementById("vpn-toggle").textContent = vpnConnected ? "Desligar VPN" : "Ligar VPN";
+      document.getElementById("vpn-ip").textContent = res.ip || "127.0.0.1";
+      document.getElementById("vpn-region-label").textContent = res.location || "Normal";
+    }
+
+    async function checkEmail() {
+      const val = document.getElementById("email-check-input").value.trim();
+      if (!val) return;
+      const res = await callPy("check_email_leak", val);
+      if (!res) return;
+      const badgeClass = res.leaked ? "danger" : "ok";
+      const badgeText = res.leaked ? "Fuga detetada" : "Sem fugas críticas";
+      document.getElementById("email-result").innerHTML = `
+        <div class="detail-row">
+          <span>${escapeHtml(res.message || val)}</span>
+          <span class="badge ${badgeClass}">${badgeText}</span>
+        </div>
+      `;
+    }
+
+    async function addVaultItem() {
+      const service = document.getElementById("vault-service").value.trim();
+      const user = document.getElementById("vault-user").value.trim();
+      const pass = document.getElementById("vault-pass").value;
+      if (!service || !user || !pass) return;
+      const res = await callPy("save_password", service, user, pass);
+      if (res && res.status === "success") {
+        document.getElementById("vault-pass").value = "";
+        await loadVault();
+      }
+    }
+
+    async function loadVault() {
+      const items = await callPy("get_saved_passwords");
+      vaultItems = Array.isArray(items) ? items.map((x) => ({ ...x, visible: false })) : [];
+      renderVault();
+    }
+
+    function renderVault() {
+      const el = document.getElementById("vault-list");
+      el.innerHTML = vaultItems.map((item, i) => `
+        <div class="detail-row">
+          <span><strong>${escapeHtml(item.site)}</strong> · ${escapeHtml(item.username)} · ${item.visible ? escapeHtml(item.password) : "••••••••"}</span>
+          <button class="secondary" onclick="togglePass(${i})">${item.visible ? "Ocultar" : "Mostrar"}</button>
+        </div>
+      `).join("");
+    }
+
+    function togglePass(i) {
+      vaultItems[i].visible = !vaultItems[i].visible;
+      renderVault();
+    }
+
+    async function toggleFirewall() {
+      const next = !firewallEnabled;
+      const res = await callPy("toggle_firewall", next);
+      if (res && res.status === "success") {
+        firewallEnabled = next;
+        const badge = document.getElementById("fw-status");
+        badge.className = next ? "badge ok" : "badge warn";
+        badge.textContent = next ? "Ativa" : "Desativada";
+      }
+    }
+
+    async function toggleRansomware() {
+      const next = !ransomwareEnabled;
+      const res = await callPy("toggle_ransomware_protection", next);
+      if (res && res.status === "success") {
+        ransomwareEnabled = next;
+        const badge = document.getElementById("rw-status");
+        badge.className = next ? "badge ok" : "badge warn";
+        badge.textContent = next ? "Ativo" : "Desativado";
+      }
+    }
+
+    async function openBank() {
+      const url = document.getElementById("bank-url").value.trim() || "https://www.google.com";
+      await callPy("launch_safe_browser", url);
+    }
+
+    function applyTheme(mode) {
+      document.body.setAttribute("data-theme", mode);
+      localStorage.setItem("neon_theme", mode);
+    }
+
+    function resetTheme() {
+      document.getElementById("theme-select").value = "dark";
+      applyTheme("dark");
+    }
+
+    async function initAccountInfo() {
+      const session = await callPy("get_user_session");
+      if (session) {
+        document.getElementById("user-email").textContent = session.email || "Utilizador";
+        document.getElementById("plan-label").textContent = session.type || "Neon Security";
+      }
+    }
+
+    const savedTheme = localStorage.getItem("neon_theme") || "dark";
+    document.getElementById("theme-select").value = savedTheme;
+    applyTheme(savedTheme);
+    window.addEventListener("DOMContentLoaded", async () => {
+      await initAccountInfo();
+      await loadVault();
+    });
+  </script>
+</body>
+</html>
